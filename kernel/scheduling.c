@@ -28,7 +28,7 @@ void mlfq_init() {
     current_proc = proc;
     proc->state = RUNNING;
     proc->start_time = get_tick_count();
-    mmu_switch_pagetable(mmu_ptr_to_pa(proc->pt_l0));
+    mmu_switch_ttbr0(mmu_ptr_to_pa(proc->pt_l0));
     handle_signals(proc);
     restore_context(proc->context);
 }

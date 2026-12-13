@@ -10,5 +10,6 @@ uint8 alloc_canvas(proc_t* proc);
 bool free_canvas(proc_t* proc);
 
 int64 k_spawn(const char* path, int stdin_fd, int stdout_fd, uint64 ppid);
+int64 k_fork(uint64 ppid);
 
 #endif  // INIT_H

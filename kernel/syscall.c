@@ -363,6 +363,11 @@ int64 sys_open_console(context_t* ctx) {
     return fd;
 }
 
+int64 sys_fork(context_t* ctx) {
+    (void)ctx;
+    return k_fork(current_proc->pid);
+}
+
 int64 sys_fs_trace(context_t* ctx) {
     (void)ctx;
     return fs_trace();

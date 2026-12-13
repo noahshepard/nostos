@@ -86,4 +86,11 @@ int pagetable_translate(pagetable_t pagetable, vaddr_t va, paddr_t* pa);
 int copy_to_address_space(pagetable_t pagetable, vaddr_t va, const void* src,
                           uint64 n, bool syn_cache);
 
+// Copies all mappings from one pagetable to a new pagetable
+//
+// pagetable_t pagetable: the top-level pagetable to copy
+//
+// returns: VA of new pagetable on success or nullptr on failure
+pagetable_t pagetable_copy(pagetable_t pagetable);
+
 #endif  // _MMU_MAP_H

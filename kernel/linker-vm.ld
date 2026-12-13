@@ -20,7 +20,7 @@
 
 /* Must match KERNEL_VIRTUAL_BASE in memlayout.h. (The linker cannot include
  * C header files.) */
-KERNEL_VIRTUAL_BASE = 0x800000000000;
+KERNEL_VIRTUAL_BASE = 0xFFFF000000000000;
 
 /* Where the firmware loads kernel8.img in physical memory. */
 KERNEL_LOAD_ADDRESS = 0x80000;

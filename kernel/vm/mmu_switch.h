@@ -16,6 +16,7 @@
 // map everything the kernel uses next.
 //
 // uint64 pagetable_pa: the *physical* address of the top-level page table
-void mmu_switch_pagetable(uint64 pagetable_pa);
+void mmu_switch_ttbr0(uint64 pagetable_pa);
+void mmu_switch_ttbr1(uint64 pagetable_pa);
 
 #endif  // _MMU_SWITCH_H

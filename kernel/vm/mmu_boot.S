@@ -64,13 +64,8 @@
 boot_pagetable:                     // the top-level table
     // [0]: virtual addresses 0 to 512 GiB (the identity map)
     .quad PA(boot_2nd_level) + DESC_TABLE_ATTR
-    // [1..255]: invalid
-    .fill 255, 8, 0
-    // [256]: virtual addresses KERNEL_VIRTUAL_BASE to KERNEL_VIRTUAL_BASE +
-    // 512 GiB (the high map)
-    .quad PA(boot_2nd_level) + DESC_TABLE_ATTR
-    // [257..511]: invalid
-    .fill 255, 8, 0
+    // [1..511]: invalid
+    .fill 511, 8, 0
 
     .balign 4096
 boot_2nd_level:
@@ -85,12 +80,12 @@ boot_2nd_level:
 boot_3rd_level_ram:
     // [0..503]: RAM, 0 to 1008 MiB
     .set boot_pa, 0
-    .rept PERIPHERALS_BASE / BLOCK_SIZE
+    .rept PERIPHERALS_BASE_PHYS / BLOCK_SIZE
     .quad boot_pa + BOOT_RAM_BLOCK
     .set boot_pa, boot_pa + BLOCK_SIZE
     .endr
     // [504..511]: SoC peripherals, 1008 MiB to 1 GiB
-    .rept 512 - PERIPHERALS_BASE / BLOCK_SIZE
+    .rept 512 - PERIPHERALS_BASE_PHYS / BLOCK_SIZE
     .quad boot_pa + BOOT_DEV_BLOCK
     .set boot_pa, boot_pa + BLOCK_SIZE
     .endr
@@ -98,7 +93,7 @@ boot_3rd_level_ram:
     .balign 4096
 boot_3rd_level_local:
     // [0]: ARM local peripherals
-    .quad ARM_LOCAL_PERIPHERALS_BASE + BOOT_DEV_BLOCK
+    .quad ARM_LOCAL_PERIPHERALS_BASE_PHYS + BOOT_DEV_BLOCK
     // [1..511]: invalid
     .fill 511, 8, 0
 
@@ -134,6 +129,7 @@ mmu_boot_enable:
     //    address.
     adrp x0, boot_pagetable
     msr  TTBR0_EL1, x0
+    msr  TTBR1_EL1, x0
 
     // 4. Forget any translations the TLB holds from before we started (as
     //    tlb_flush_all does), and make sure the CPU sees the new MAIR, TCR,

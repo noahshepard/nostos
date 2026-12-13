@@ -148,7 +148,7 @@ int alloc_fd(proc_t* p, file_t* f) {
         wakeup(&proc_table[proc->ppid]);
     }
 
-    mmu_switch_pagetable(mmu_ptr_to_pa(kernel_pagetable));
+    mmu_switch_ttbr0(mmu_ptr_to_pa(kernel_ttbr0));
     pagetable_destroy(proc->pt_l0);
     proc->pt_l0 = nullptr;
     scheduler();

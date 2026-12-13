@@ -17,7 +17,12 @@ pagetable_t pagetable_create(void) {
 }
 
 static void __pagetable_destroy_l(pagetable_t pt, size_t l) {
-    if (pt == nullptr || l == 3) return;
+    if (pt == nullptr) return;
+
+    if (l == 3) {
+        kfree(pt);
+        return;
+    }
 
     for (size_t i = 0; i < (PAGE_SIZE / sizeof(uintptr_t)); i++) {
         uint64 mapping = pt[i];
@@ -44,7 +49,7 @@ int __pagetable_add_mapping_alloc(pagetable_t pt, vaddr_t va, paddr_t pa,
         return -7;
     }
 
-    if (va >> 48) return -5;  // unsupported translation for TTRB1
+    // if (va >> 48) return -5;  // unsupported translation for TTRB1
 
     if (!allocs) return -6;
 
@@ -143,9 +148,9 @@ int pagetable_add_range_mapping(pagetable_t pagetable, vaddr_t va, paddr_t pa,
 }
 
 uint64* pagetable_walk(pagetable_t pagetable, vaddr_t va) {
-    if (va >> 48) {
-        return nullptr;  // unsupported translation for TTBR1
-    }
+    // if (va >> 48) {
+    //     return nullptr;  // unsupported translation for TTBR1
+    // }
 
     for (size_t i = 0; i < 3; i++) {
         uint64 idx = (va >> (39 - 9 * i)) & 0x1FF;
@@ -209,4 +214,37 @@ int copy_to_address_space(pagetable_t pagetable, vaddr_t va, const void* src,
     }
 
     return 0;
+}
+
+static pagetable_t __pagetable_copy_l(pagetable_t pt, uint64 l) {
+    pagetable_t new = pagetable_create();
+    if (!new) return nullptr;
+
+    if (l == 3) {
+        memcpy(new, pt, PAGE_SIZE);
+        return new;
+    }
+
+    for (size_t i = 0; i < (PAGE_SIZE) / sizeof(pt[0]); i++) {
+        uint64 desc = pt[i];
+        if (!(desc & DESC_VALID) || !(desc & DESC_TABLE)) {
+            new[i] = desc;
+            continue;
+        }
+
+        pagetable_t old_child = mmu_pa_to_ptr(desc & DESC_ADDR_MASK);
+        pagetable_t new_child = __pagetable_copy_l(old_child, l + 1);
+        if (!new_child) {
+            __pagetable_destroy_l(new, l);
+            return nullptr;
+        }
+
+        new[i] = mmu_ptr_to_pa(new_child) | (desc & ~DESC_ADDR_MASK);
+    }
+
+    return new;
+}
+
+pagetable_t pagetable_copy(pagetable_t pagetable) {
+    return __pagetable_copy_l(pagetable, 0);
 }

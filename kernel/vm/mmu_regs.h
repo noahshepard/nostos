@@ -254,10 +254,20 @@
 #define TCR_SH0_INNER \
     (U64C(0b11) << 12)  // bits 13-12: table walks are inner shareable
 #define TCR_TG0_4K (U64C(0b00) << 14)  // bits 15-14: 4 KB granule
-#define TCR_EPD1 (U64C(1) << 23)  // bit 23: 1 = do not walk TTBR1 (high range)
+// #define TCR_EPD1 (U64C(1) << 23)  // bit 23: 1 = do not walk TTBR1 (high
+// range)
+#define TCR_T1SZ (U64C(16) << 16)  // bits 21-16: 64 - 16 = 48-bit addresses
+#define TCR_IRGN1_WBWA \
+    (U64C(0b01) << 24)  // bits 25-24: inner write-back caching for table walks
+#define TCR_ORGN1_WBWA \
+    (U64C(0b01) << 26)  // bits 27-26: outer write-back caching for table walks
+#define TCR_SH1_INNER \
+    (U64C(0b11) << 28)  // bits 29-28: table walks are inner shareable
+#define TCR_TG1_4K (U64C(0b00) << 30)  // bits 31-30: 4 KB granule
+
 #define TCR_IPS_POS 32  // bits 34-32: physical address size, from PARange
 #define TCR_VALUE                                                              \
     (TCR_T0SZ | TCR_IRGN0_WBWA | TCR_ORGN0_WBWA | TCR_SH0_INNER | TCR_TG0_4K | \
-     TCR_EPD1)
+     TCR_T1SZ | TCR_IRGN1_WBWA | TCR_ORGN1_WBWA | TCR_SH1_INNER | TCR_TG1_4K)
 
 #endif  // _MMU_REGS_H

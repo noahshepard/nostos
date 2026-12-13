@@ -4,7 +4,8 @@
 #include "mmu_map.h"
 
 // The kernel's page table (a pointer to its top-level table).
-extern pagetable_t kernel_pagetable;
+extern pagetable_t kernel_ttbr0;
+extern pagetable_t kernel_ttbr1;
 
 // The parts of the kernel image, as linker-vm.ld lays them out. Each boundary
 // is page-aligned and, like every symbol, a high (virtual) address:

@@ -22,6 +22,8 @@
 // reaches physical memory through the high map.
 extern bool mmu_active;
 
+#define VA_TTBR1_MASK (U64C(0xFFFF) << 48)
+
 // Converts a physical address into a pointer that the kernel can use: the
 // address itself while the MMU is off, or its high-map address once it is on.
 static inline uint64* mmu_pa_to_ptr(uint64 pa) {

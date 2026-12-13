@@ -375,9 +375,9 @@ int load_elf(const char* path, proc_t* p) {
     if (!pt) {
         goto fail;
     }
-    if (mmu_map_kernel(pt) < 0) {
-        goto fail;
-    }
+    // if (mmu_map_kernel(pt) < 0) {
+    //     goto fail;
+    // }
 
     // Load program headers in memory
     bool found = false;

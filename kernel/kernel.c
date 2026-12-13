@@ -81,6 +81,6 @@ void kernel_main() {
     current_proc = &proc_table[0];
     current_proc->state = RUNNING;
     current_proc->start_time = get_tick_count();
-    mmu_switch_pagetable(mmu_ptr_to_pa(current_proc->pt_l0));
+    mmu_switch_ttbr0(mmu_ptr_to_pa(current_proc->pt_l0));
     restore_context(current_proc->context);
 }

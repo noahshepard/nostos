@@ -5,6 +5,7 @@
 #include "drivers/fb.h"
 #include "limits.h"
 #include "memlayout.h"
+#include "mmu_macros.h"
 #include "mmu_map.h"
 #include "mmu_regs.h"
 #include "mmu_switch.h"
@@ -21,9 +22,10 @@
 //   [rodata_end, elf_executables_begin)        data and bss
 //   [elf_executables_begin, kernel_image_end)  the embedded user programs
 
-uint8 kpt_mem[PAGE_SIZE] __attribute__((aligned(4096))) = {0};
-
-pagetable_t kernel_pagetable = (pagetable_t)kpt_mem;
+uint8 kttbr0_mem[PAGE_SIZE] __attribute__((aligned(4096))) = {0};
+uint8 kttbr1_mem[PAGE_SIZE] __attribute__((aligned(4096))) = {0};
+pagetable_t kernel_ttbr0 = (pagetable_t)kttbr0_mem;
+pagetable_t kernel_ttbr1 = (pagetable_t)kttbr1_mem;
 
 int mmu_map_kernel(pagetable_t pagetable) {
     DEBUG(printf("Entering mmu_map_kernel\r\n"));
@@ -136,7 +138,7 @@ int mmu_map_kernel(pagetable_t pagetable) {
 
     // Maps Externel MMIO
     ret = pagetable_add_range_mapping(
-        pagetable, PERIPHERALS_BASE, PERIPHERALS_BASE,
+        pagetable, PERIPHERALS_BASE, PERIPHERALS_BASE_PHYS,
         PAGE_ALIGN_UP(PERIPHERALS_LIMIT - PERIPHERALS_BASE),
         DESC_DEV_PAGE_ATTR);
     if (ret < 0) {
@@ -147,7 +149,7 @@ int mmu_map_kernel(pagetable_t pagetable) {
 
     // Maps ARM MMIO
     ret = pagetable_add_range_mapping(
-        pagetable, ARM_LOCAL_PERIPHERALS_BASE, ARM_LOCAL_PERIPHERALS_BASE,
+        pagetable, ARM_LOCAL_PERIPHERALS_BASE, ARM_LOCAL_PERIPHERALS_BASE_PHYS,
         PAGE_ALIGN_UP(ARM_LOCAL_PERIPHERALS_LIMIT - ARM_LOCAL_PERIPHERALS_BASE),
         DESC_DEV_PAGE_ATTR);
     if (ret < 0) {
@@ -160,12 +162,15 @@ int mmu_map_kernel(pagetable_t pagetable) {
 }
 
 void mmu_init(void) {
-    if (mmu_map_kernel(kernel_pagetable) < 0) {
-        panic("[kernel]: unable to map kernel pagetable!\r\n");
+    if (mmu_map_kernel(kernel_ttbr1) < 0) {
+        panic("[kernel]: unable to map kernel TTBR1!\r\n");
     }
 
-    mmu_switch_pagetable(mmu_ptr_to_pa(kernel_pagetable));
-    DEBUG(printf("Kernel pagetable sucessfully initialized!\r\n"));
+    mmu_switch_ttbr1(mmu_ptr_to_pa(kernel_ttbr1));
+    DEBUG(printf("Kernel ttbr1 sucessfully initialized!\r\n"));
+
+    mmu_switch_ttbr0(mmu_ptr_to_pa(kernel_ttbr0));
+    DEBUG(printf("Kernel ttbr0 sucessfully initialized!\r\n"));
 
     uint64 sctlr;
     __asm__ volatile("mrs %0, SCTLR_EL1" : "=r"(sctlr));

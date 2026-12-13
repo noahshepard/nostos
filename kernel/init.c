@@ -189,3 +189,46 @@ int64 k_spawn(const char* path, int stdin_fd, int stdout_fd, uint64 ppid) {
     proc->state = RUNNABLE;
     return (int64)proc->pid;
 }
+
+int64 k_fork(uint64 ppid) {
+    proc_t* proc = alloc_proc();
+    if (!proc) goto err;
+
+    proc->ppid = ppid;
+
+    if (current_proc->window) {
+        proc->window =
+            alloc_canvas(proc);  // we have to sort out if this fails!
+        if (!proc->window) {
+            goto err_proc;
+        }
+    }
+
+    for (size_t i = 0; i < N_FDS; i++) {
+        proc->fds[i] = current_proc->fds[i];
+        if (proc->fds[i]) {
+            proc->fds[i]->ref_count++;
+        }
+    }
+
+    // copy pagetables!
+    if (!pagetable_copy(current_proc->pt_l0)) {
+        goto err_canvas;
+    }
+
+    // copy context!
+
+    proc->wd = current_proc->wd;
+    vfs_ref(proc->wd);
+
+    queue_push(&fqs[0], proc);
+    proc->state = RUNNABLE;
+    return (int64)proc->pid;
+    return 0;
+err_canvas:
+    free_canvas(proc);
+err_proc:
+    memset(proc, 0, sizeof(struct proc));
+err:
+    return -1;
+}

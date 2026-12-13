@@ -1,0 +1,2 @@
+You should not see this file once FAT is mounted on /fat: a mount point
+hides what the directory holds on its own file system.
