@@ -1,0 +1,9 @@
+This is the root directory of your OS, on the SD card's second partition,
+which holds the file system that you designed (Project 6).
+
+Your tools/mkfs.py put this file here, along with everything else in
+disk/root/ (and, in Quest 8, the programs in /bin). Add your own files to
+disk/root/, and they show up here, too.
+
+/fat is not on this file system: the kernel mounts the FAT partition
+there.

@@ -1,0 +1,18 @@
+*.img
+*.o
+*.elf
+*.d
+
+*~
+\#*#
+.\#*
+
+.DS_Store
+
+compile_commands.json
+*.bin
+
+procs.gdb
+
+# Records the build flags (see BUILDSTAMP in the Makefile)
+.buildflags

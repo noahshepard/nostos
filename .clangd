@@ -1,0 +1,12 @@
+CompileFlags:
+  Add: ["-std=gnu2x", "-ffreestanding", "--target=aarch64-none-elf"]
+---
+If:
+  PathMatch: kernel/.*
+CompileFlags:
+  Add: ["-Ikernel"]
+---
+If:
+  PathMatch: user/.*
+CompileFlags:
+  Add: ["-Iuser", "-Iuser/lib"]

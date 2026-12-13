@@ -1,0 +1,13 @@
+# Two alternatives for bootup; uncomment one:
+# 1. Load kernel at address 0x0 and start in EL3
+#kernel_old=1
+# 2. Load kernel at 0x80000 (matching QEMU) and start in EL2
+kernel_address=0x80000
+
+# Don't pass command line options to kernel
+disable_commandline_tags=1
+
+# Enable PL0 UART instead of miniUART
+enable_uart=1
+
+armstub=armstub.bin
