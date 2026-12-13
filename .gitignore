@@ -14,5 +14,7 @@ compile_commands.json
 
 procs.gdb
 
+obj/
+
 # Records the build flags (see BUILDSTAMP in the Makefile)
 .buildflags

@@ -1,11 +1,11 @@
 #include "mmu_test.h"
 
-#include "printf.h"
-#include "types.h"
 #include "mmu_macros.h"
 #include "mmu_map.h"
 #include "mmu_regs.h"
 #include "mmu_test_synth.h"
+#include "printf.h"
+#include "types.h"
 
 // Records one check: bumps *passed if cond holds, otherwise prints a failure
 // line naming the check. Always returns 1 (the number of checks run).

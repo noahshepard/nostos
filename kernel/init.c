@@ -196,11 +196,16 @@ int64 k_fork(uint64 ppid) {
 
     proc->ppid = ppid;
 
+    // copy pagetables!
+    proc->pt_l0 = pagetable_copy(current_proc->pt_l0);
+    if (!proc->pt_l0) {
+        goto err_proc;
+    }
+
     if (current_proc->window) {
-        proc->window =
-            alloc_canvas(proc);  // we have to sort out if this fails!
+        proc->window = alloc_canvas(proc);
         if (!proc->window) {
-            goto err_proc;
+            goto err_pt;
         }
     }
 
@@ -211,12 +216,13 @@ int64 k_fork(uint64 ppid) {
         }
     }
 
-    // copy pagetables!
-    if (!pagetable_copy(current_proc->pt_l0)) {
-        goto err_canvas;
-    }
+    context_t* ctx =
+        (context_t*)((KSTACK_START + (proc->pid + 1) * KSTACK_SIZE) -
+                     sizeof(context_t));
 
-    // copy context!
+    memcpy(ctx, current_proc->context, sizeof(context_t));
+    ctx->gprs[0] = 0;
+    proc->context = ctx;
 
     proc->wd = current_proc->wd;
     vfs_ref(proc->wd);
@@ -224,9 +230,8 @@ int64 k_fork(uint64 ppid) {
     queue_push(&fqs[0], proc);
     proc->state = RUNNABLE;
     return (int64)proc->pid;
-    return 0;
-err_canvas:
-    free_canvas(proc);
+err_pt:
+    pagetable_destroy(proc->pt_l0);
 err_proc:
     memset(proc, 0, sizeof(struct proc));
 err:

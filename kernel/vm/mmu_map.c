@@ -220,15 +220,23 @@ static pagetable_t __pagetable_copy_l(pagetable_t pt, uint64 l) {
     pagetable_t new = pagetable_create();
     if (!new) return nullptr;
 
-    if (l == 3) {
-        memcpy(new, pt, PAGE_SIZE);
-        return new;
-    }
-
     for (size_t i = 0; i < (PAGE_SIZE) / sizeof(pt[0]); i++) {
         uint64 desc = pt[i];
         if (!(desc & DESC_VALID) || !(desc & DESC_TABLE)) {
             new[i] = desc;
+            continue;
+        }
+
+        if (l == 3) {
+            uint64* old_pg = mmu_pa_to_ptr(desc & DESC_ADDR_MASK);
+            uint64* new_pg = (uint64*)kalloc();
+            if (!new_pg) {
+                __pagetable_destroy_l(new, l);
+                return nullptr;
+            }
+
+            memcpy(new_pg, old_pg, PAGE_SIZE);
+            new[i] = mmu_ptr_to_pa(new_pg) | (desc & ~DESC_ADDR_MASK);
             continue;
         }
 

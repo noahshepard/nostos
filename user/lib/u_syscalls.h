@@ -32,6 +32,10 @@ int wait_for_vsync(void);
 
 int spawn(const char* name, int stdin_fd, int stdout_fd);
 
+// Duplicates the calling process. Returns the child's pid in the parent, 0 in
+// the child, or -1 on error.
+int fork(void);
+
 // Blocks until child `pid` exits; returns its exit status, or -1 on error.
 int wait(int pid);
 
