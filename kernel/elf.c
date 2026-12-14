@@ -292,7 +292,7 @@ static const char* get_name_ptr(const char* path) {
 #define ELF_BUF_ORDER 8
 #define ELF_BUF_SIZE (PAGE_SIZE << ELF_BUF_ORDER)
 
-int load_elf(const char* path, proc_t* p) {
+int load_elf(proc_t* p, const char* path, const char** argv) {
     uint8* buf = kalloc_order(ELF_BUF_ORDER);
     if (!buf) {
         return -1;
@@ -481,6 +481,11 @@ int load_elf(const char* path, proc_t* p) {
         }
     }
 
+    size_t argv_off = 0;
+    if (argv) {
+        // do something
+    }
+
     p->pt_l0 = pt;
 
     context_t* context =
@@ -489,7 +494,8 @@ int load_elf(const char* path, proc_t* p) {
     memset(context, 0, 248);  // zeros x0-x30 (including fp + lr)
     context->elr_el1 = ehdr->e_entry;
     context->spsr_el1 = SPSR_USER;
-    context->sp_el0 = USER_STACK_TOP;
+    context->sp_el0 = USER_STACK_TOP -
+                      ((argv_off + 15) / 16) * 16;  // keeps SP 16-byte aligned.
     p->context = context;
 
     // Apply any relocations present in the ELF file.

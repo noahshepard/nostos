@@ -31,6 +31,7 @@
 #define SYS_open_console 51
 
 #define SYS_fork 60
+#define SYS_execv 61
 
 #define SYS_fs_trace 90
 // custom syscalls

@@ -73,21 +73,21 @@ bool copy_from_user(void* kaddr, const void* uaddr, size_t n) {
     return true;
 }
 
-bool copy_string_from_user(char* kstr, const char* ustr, size_t n) {
+ssize_t copy_string_from_user(char* kstr, const char* ustr, size_t n) {
     if (n == 0) return false;
 
     for (size_t i = 0; i < n; i++) {
         if (i == 0 || PAGE_ALIGNED(&ustr[i])) {
             if (!user_range_ok(&ustr[i], 1)) {
                 kstr[0] = '\0';
-                return false;
+                return -1;
             }
         }
 
         kstr[i] = ustr[i];
-        if (kstr[i] == '\0') return true;
+        if (kstr[i] == '\0') return i;
     }
 
     kstr[0] = '\0';
-    return false;
+    return -1;
 }

@@ -237,8 +237,7 @@ void compositor_tick() {
                 proc_table[i].canvas->in_sync1 = disp_frame0;
 
                 if (proc_table[i].uses_vsync &&
-                    proc_table[i].blocked_on ==
-                        (void*)fb_info) {
+                    proc_table[i].blocked_on == (void*)fb_info) {
                     // update and unblock;
                     draw_canvas(proc_table[i].canvas, proc_table[i].pixels_kptr,
                                 x, y);

@@ -23,12 +23,16 @@ int main(void) {
         x += 1;
         printf("child:  pid %d, fork returned %d, x = %d\r\n", getpid(), pid,
                x);
+
+        const char* args[] = {"\0"};
+        execv("squares", args);
+
         exit(42);
     }
 
     x -= 1;
-    printf("parent: pid %d, fork returned %d (child pid), x = %d\r\n",
-           getpid(), pid, x);
+    printf("parent: pid %d, fork returned %d (child pid), x = %d\r\n", getpid(),
+           pid, x);
 
     int status = wait(pid);
     printf("parent: child %d exited with status %d (expected 42)\r\n", pid,

@@ -113,8 +113,19 @@ int alloc_fd(proc_t* p, file_t* f) {
 
     for (int i = 0; i < N_FDS; i++) {
         if (proc->fds[i]) {
-            if (close_pipe(proc->fds[i]) == -1) {
-                proc->fds[i]->ref_count--;
+            switch (proc->fds[i]->type) {
+                case F_FILE:
+                    file_close(proc->fds[i]);
+                    break;
+                case F_DIR:
+                    file_close(proc->fds[i]);
+                    break;
+                case F_PIPE:
+                    close_pipe(proc->fds[i]);
+                    break;
+                default:
+                    proc->fds[i]->ref_count--;
+                    break;
             }
         }
     }

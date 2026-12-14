@@ -129,6 +129,6 @@ void print_elf_prog_header(const struct elf_prog_header*);
 
 // Load an ELF executable (currently stored in memory at ehdr) into process
 // memory starting at the given physical address (pa_start).
-int load_elf(const char* path, proc_t* p);
+int load_elf(proc_t* p, const char* path, const char** argv);
 
 #endif  // __ELF_H

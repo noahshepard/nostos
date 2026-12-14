@@ -160,9 +160,9 @@ int64 sys_spawn(context_t* ctx) {
     int stdin_fd = (int)(ctx->gprs[1] & 0xFFFFFFFF);
     int stdout_fd = (int)(ctx->gprs[2] & 0xFFFFFFFF);
 
-    char k_name[PROC_MAX_NAME_SIZE];
+    char k_name[PROC_MAX_PATH_SIZE];
 
-    if (!copy_string_from_user(k_name, name, PROC_MAX_NAME_SIZE)) {
+    if (!copy_string_from_user(k_name, name, PROC_MAX_PATH_SIZE)) {
         return -1;
     }
 
@@ -243,6 +243,7 @@ int64 sys_close(context_t* ctx) {
         case F_PIPE:
             return close_pipe(f);
         default:
+            f->ref_count--;
             return 0;
     }
 }
@@ -368,6 +369,38 @@ int64 sys_fork(context_t* ctx) {
     return k_fork(current_proc->pid);
 }
 
+int64 sys_execv(context_t* ctx) {
+    const char* path = (const char*)(ctx->gprs[0]);
+    const char** argv = (const char**)(ctx->gprs[1]);
+
+    char k_path[PROC_MAX_PATH_SIZE];
+    char* k_argv[PROC_MAX_ARGS];
+    char k_args_data[PROC_MAX_ARGS * PROC_MAX_ARG_SIZE];
+
+    if (!argv) return -1;
+
+    size_t i = 0, j = 0;
+    while (argv[i] != nullptr) {
+        size_t max = (PROC_MAX_ARGS * PROC_MAX_ARG_SIZE - j < PROC_MAX_ARG_SIZE)
+                         ? PROC_MAX_ARGS * PROC_MAX_ARG_SIZE - j
+                         : PROC_MAX_ARG_SIZE;
+        ssize_t k = copy_string_from_user(k_args_data + j, argv[i], max);
+        if (k < 0) return -1;
+        k_argv[i] = &k_args_data[j];
+        i++;
+        j += k;
+        if (i > PROC_MAX_ARGS) {
+            break;
+        }
+    }
+
+    if (!copy_string_from_user(k_path, path, PROC_MAX_PATH_SIZE)) {
+        return -1;
+    }
+
+    return k_exec(k_path, (const char**)k_argv);
+}
+
 int64 sys_fs_trace(context_t* ctx) {
     (void)ctx;
     return fs_trace();
@@ -443,6 +476,7 @@ syscall_function_t syscall_table[] = {[SYS_yield] = sys_yield,
                                       [SYS_getcwd] = sys_getcwd,
                                       [SYS_open_console] = sys_open_console,
                                       [SYS_fork] = sys_fork,
+                                      [SYS_execv] = sys_execv,
                                       [SYS_fs_trace] = sys_fs_trace,
                                       [SYS_kill] = sys_kill,
                                       [SYS_killpg] = sys_killpg,

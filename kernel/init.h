@@ -11,5 +11,6 @@ bool free_canvas(proc_t* proc);
 
 int64 k_spawn(const char* path, int stdin_fd, int stdout_fd, uint64 ppid);
 int64 k_fork(uint64 ppid);
+int64 k_exec(const char* path, const char** argv);
 
 #endif  // INIT_H
