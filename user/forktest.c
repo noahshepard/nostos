@@ -24,10 +24,10 @@ int main(void) {
         printf("child:  pid %d, fork returned %d, x = %d\r\n", getpid(), pid,
                x);
 
-        const char* args[] = {"\0"};
-        execv("squares", args);
+        const char* args[] = {"argstest", "hello", "world", "hi", nullptr};
+        execv("argstest", args);
 
-        exit(42);
+        exit(-1);
     }
 
     x -= 1;

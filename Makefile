@@ -124,7 +124,8 @@ USRCS  := $(wildcard $(U)/*.c)
 UPREBUILT := $(wildcard $(U)/prebuilt/*.elf)
 
 ULIBSRCS := $(wildcard $(ULIB)/*.c)
-ULIBOBJS := $(ULIBSRCS:.c=.o)
+ULIBASM  := $(wildcard $(ULIB)/*.S)
+ULIBOBJS := $(ULIBSRCS:.c=.o) $(ULIBASM:.S=.o)
 UHDRS    := $(wildcard $(U)/*.h) $(wildcard $(ULIB)/*.h)
 
 # Programs that misbehave on purpose (user/diabolical/*.c), which we keep in
@@ -261,8 +262,13 @@ $(ULIB)/%.o: $(ULIB)/%.c $(UHDRS) $(U)/u_klib.h $(BUILDSTAMP)
 	mkdir -p $(DEPSDIR)/$(ULIB)
 	$(GCC) $(CFLAGS) -I$(U) -I$(ULIB) -MMD -MP -MF $(DEPSDIR)/$(ULIB)/$*.d -c $< -o $@
 
+# Assemble user library .S files into .o files
+$(ULIB)/%.o: $(ULIB)/%.S $(BUILDSTAMP)
+	mkdir -p $(DEPSDIR)/$(ULIB)
+	$(GCC) $(ASMFLAGS) -MMD -MP -MF $(DEPSDIR)/$(ULIB)/$*.d -c $< -o $@
+
 # Compile user programs into .elf files (ELF executables)
-# -e _start: set entry point to '_start' (in user/lib/u_start.c), which calls
+# -e _start: set entry point to '_start' (in user/lib/u_start.S), which calls
 #            main() and then exit()
 # -I$(U) -I$(ULIB): include user/ and user/lib directories for headers
 # -static: disable dynamic linking

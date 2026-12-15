@@ -95,7 +95,7 @@ void init(void) {
 
         proc->ppid = -1;
 
-        if (load_elf(proc, boot_programs[i], nullptr) < 0) {
+        if (load_elf(proc, boot_programs[i], nullptr, 0, 0) < 0) {
             proc->state = UNUSED;
             return;
         }
@@ -127,7 +127,7 @@ int64 k_spawn(const char* path, int stdin_fd, int stdout_fd, uint64 ppid) {
     proc_t* proc = alloc_proc();
     if (!proc) return -1;
 
-    if (load_elf(proc, path, nullptr) < 0) {
+    if (load_elf(proc, path, nullptr, 0, 0) < 0) {
         proc->state = UNUSED;
         return -1;
     }
@@ -199,8 +199,8 @@ err:
     return -1;
 }
 
-int64 k_exec(const char* path, const char** argv) {
-    if (load_elf(current_proc, path, argv) < 0) {
+int64 k_exec(const char* path, const char** argv, int argc, size_t argv_size) {
+    if (load_elf(current_proc, path, argv, argc, argv_size) < 0) {
         return -1;
     }
 

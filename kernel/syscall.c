@@ -374,7 +374,7 @@ int64 sys_execv(context_t* ctx) {
     const char** argv = (const char**)(ctx->gprs[1]);
 
     char k_path[PROC_MAX_PATH_SIZE];
-    char* k_argv[PROC_MAX_ARGS];
+    char* k_argv[PROC_MAX_ARGS + 1];
     char k_args_data[PROC_MAX_ARGS * PROC_MAX_ARG_SIZE];
 
     if (!argv) return -1;
@@ -388,17 +388,19 @@ int64 sys_execv(context_t* ctx) {
         if (k < 0) return -1;
         k_argv[i] = &k_args_data[j];
         i++;
-        j += k;
-        if (i > PROC_MAX_ARGS) {
+        j += k + 1;
+        if (i >= PROC_MAX_ARGS) {
             break;
         }
     }
+    k_argv[i] = nullptr;
 
     if (!copy_string_from_user(k_path, path, PROC_MAX_PATH_SIZE)) {
         return -1;
     }
 
-    return k_exec(k_path, (const char**)k_argv);
+    return k_exec(k_path, (const char**)k_argv, (int)i,
+                  i * sizeof(char*) + j * sizeof(char));
 }
 
 int64 sys_fs_trace(context_t* ctx) {

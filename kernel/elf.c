@@ -1,6 +1,7 @@
 #include "elf.h"
 
 #include "aarch64.h"
+#include "debug.h"
 #include "file.h"
 #include "fs/path.h"
 #include "fs/vfs.h"
@@ -292,7 +293,8 @@ static const char* get_name_ptr(const char* path) {
 #define ELF_BUF_ORDER 8
 #define ELF_BUF_SIZE (PAGE_SIZE << ELF_BUF_ORDER)
 
-int load_elf(proc_t* p, const char* path, const char** argv) {
+int load_elf(proc_t* p, const char* path, const char** argv, int argc,
+             size_t argv_size) {
     uint8* buf = kalloc_order(ELF_BUF_ORDER);
     if (!buf) {
         return -1;
@@ -472,6 +474,7 @@ int load_elf(proc_t* p, const char* path, const char** argv) {
         if (!kpage) {
             goto fail;
         }
+        memset(kpage, 0, PAGE_SIZE);
 
         if (pagetable_add_mapping(pt, USER_STACK_TOP - PAGE_SIZE - pg,
                                   mmu_ptr_to_pa(kpage),
@@ -481,10 +484,28 @@ int load_elf(proc_t* p, const char* path, const char** argv) {
         }
     }
 
-    size_t argv_off = 0;
-    if (argv) {
-        // do something
+    char* argv_pos =
+        (char*)(uintptr_t)(USER_STACK_TOP -
+                           ((argv_size + sizeof(int64) + 15) / 16) * 16 - 16);
+
+    // coppies argc
+    copy_to_address_space(pt, (vaddr_t)argv_pos, &argc, sizeof(int), false);
+
+    // copies str data for argv
+    char* uargv[PROC_MAX_ARGS + 1];
+    char* pos = argv_pos + sizeof(int64) + ((size_t)argc + 1) * sizeof(char*);
+    int i = 0;
+    for (; i < argc && argv[i] != nullptr; i++) {
+        size_t sz = strlen(argv[i]) + 1;
+        copy_to_address_space(pt, (vaddr_t)pos, argv[i], sz, false);
+        uargv[i] = pos;
+        pos += sz;
     }
+    uargv[i] = nullptr;
+
+    // copies argv[]
+    copy_to_address_space(pt, (vaddr_t)(argv_pos + sizeof(int64)), uargv,
+                          (i + 1) * sizeof(char*), false);
 
     p->pt_l0 = pt;
 
@@ -494,16 +515,16 @@ int load_elf(proc_t* p, const char* path, const char** argv) {
     memset(context, 0, 248);  // zeros x0-x30 (including fp + lr)
     context->elr_el1 = ehdr->e_entry;
     context->spsr_el1 = SPSR_USER;
-    context->sp_el0 = USER_STACK_TOP -
-                      ((argv_off + 15) / 16) * 16;  // keeps SP 16-byte aligned.
+    context->sp_el0 = (uintptr_t)argv_pos;
+    context->gprs[0] = (int64)argc;  // puts argc in x0
+    context->gprs[1] =
+        (uintptr_t)(argv_pos + sizeof(int64));  // puts argv[] in x1
     p->context = context;
 
-    // Apply any relocations present in the ELF file.
-    // Relocations are used to adjust any addresses of global variables or
-    // functions so that they reflect the correct addresses of where the program
-    // is loaded into memory.
-    // apply_relocations(pa_start, ehdr);
     strcpy_s(p->name, PROC_MAX_NAME_SIZE, get_name_ptr(path));
+
+    DEBUG(printf("loaded ELF for prog: %s\r\nargc: %d, arg offset: %lx\r\n",
+                 p->name, argc, argv_pos));
 
     kfree_order(buf, ELF_BUF_ORDER);
     return 0;

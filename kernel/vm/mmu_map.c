@@ -185,32 +185,24 @@ int pagetable_translate(pagetable_t pagetable, vaddr_t va, paddr_t* pa) {
 
 int copy_to_address_space(pagetable_t pagetable, vaddr_t va, const void* src,
                           uint64 n, bool syn_cache) {
-    if (!PAGE_ALIGNED(va)) {
-        return -1;
-    }
+    const uint8* s = src;
+    while (n > 0) {
+        paddr_t pa;
+        if (pagetable_translate(pagetable, va, &pa) < 0) return -1;
 
-    paddr_t pa;
-    for (uint64 p = 0; p < (n / PAGE_SIZE); p++) {
-        if (pagetable_translate(pagetable, va + p * PAGE_SIZE, &pa) < 0)
-            return -1;
+        // Copy up to the end of the current page, then re-translate.
+        uint64 chunk = PAGE_SIZE - (va & (PAGE_SIZE - 1));
+        if (chunk > n) chunk = n;
+
         void* dst = mmu_pa_to_ptr(pa);
-
-        memcpy(dst, (uint8*)src + p * PAGE_SIZE, PAGE_SIZE);
+        memcpy(dst, s, chunk);
         if (syn_cache) {
-            syn_idc((vaddr_t)dst, PAGE_SIZE);
+            syn_idc((vaddr_t)dst, chunk);
         }
-    }
 
-    if (n % PAGE_SIZE) {
-        if (pagetable_translate(pagetable, va + (n / PAGE_SIZE) * PAGE_SIZE,
-                                &pa) < 0)
-            return -1;
-
-        void* dst = (uint8*)src + (n / PAGE_SIZE) * PAGE_SIZE;
-        memcpy(mmu_pa_to_ptr(pa), dst, n % PAGE_SIZE);
-        if (syn_cache) {
-            syn_idc((vaddr_t)dst, n % PAGE_SIZE);
-        }
+        va += chunk;
+        s += chunk;
+        n -= chunk;
     }
 
     return 0;
