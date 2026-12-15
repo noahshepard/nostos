@@ -162,7 +162,7 @@ int64 sys_spawn(context_t* ctx) {
 
     char k_name[PROC_MAX_PATH_SIZE];
 
-    if (!copy_string_from_user(k_name, name, PROC_MAX_PATH_SIZE)) {
+    if (copy_string_from_user(k_name, name, PROC_MAX_PATH_SIZE) < 0) {
         return -1;
     }
 
@@ -395,12 +395,60 @@ int64 sys_execv(context_t* ctx) {
     }
     k_argv[i] = nullptr;
 
-    if (!copy_string_from_user(k_path, path, PROC_MAX_PATH_SIZE)) {
+    if (copy_string_from_user(k_path, path, PROC_MAX_PATH_SIZE) < 0) {
         return -1;
     }
 
     return k_exec(k_path, (const char**)k_argv, (int)i,
                   i * sizeof(char*) + j * sizeof(char));
+}
+
+int64 sys_dup(context_t* ctx) {
+    int old_fd = (int)(ctx->gprs[0] & 0xFFFFFFFF);
+
+    if (!check_fd(old_fd)) return -1;
+
+    int new_fd = alloc_fd(current_proc, current_proc->fds[old_fd]);
+
+    if (new_fd < 0) return new_fd;
+
+    file_t* f = current_proc->fds[old_fd];
+
+    f->ref_count++;
+    current_proc->fds[new_fd] = f;
+
+    return new_fd;
+}
+
+int64 sys_dup2(context_t* ctx) {
+    int old_fd = (int)(ctx->gprs[0] & 0xFFFFFFFF);
+    int new_fd = (int)(ctx->gprs[1] & 0xFFFFFFFF);
+
+    if (!check_fd(old_fd)) return -1;
+
+    if (new_fd < 0 || new_fd >= N_FDS) return -1;
+
+    file_t* nf = current_proc->fds[new_fd];
+    if (nf != nullptr) {
+        switch (nf->type) {
+            case (F_FILE):
+                file_close(nf);
+                break;
+            case (F_DIR):
+                file_close(nf);
+                break;
+            case (F_PIPE):
+                close_pipe(nf);
+                break;
+            default:
+                nf->ref_count--;
+        }
+    }
+
+    file_t* cf = current_proc->fds[old_fd];
+    cf->ref_count++;
+    current_proc->fds[new_fd] = cf;
+    return new_fd;
 }
 
 int64 sys_fs_trace(context_t* ctx) {
@@ -479,6 +527,8 @@ syscall_function_t syscall_table[] = {[SYS_yield] = sys_yield,
                                       [SYS_open_console] = sys_open_console,
                                       [SYS_fork] = sys_fork,
                                       [SYS_execv] = sys_execv,
+                                      [SYS_dup] = sys_dup,
+                                      [SYS_dup2] = sys_dup,
                                       [SYS_fs_trace] = sys_fs_trace,
                                       [SYS_kill] = sys_kill,
                                       [SYS_killpg] = sys_killpg,

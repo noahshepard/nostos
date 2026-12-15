@@ -34,6 +34,8 @@ int spawn(const char* name, int stdin_fd, int stdout_fd);
 
 int fork(void);
 int execv(const char* path, const char* argv[]);
+int dup(int old_fd);
+int dup2(int old_fd, int new_fd);
 
 // Blocks until child `pid` exits; returns its exit status, or -1 on error.
 int wait(int pid);

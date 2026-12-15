@@ -36,7 +36,7 @@ void free_file(file_t* f) {
 }
 
 static int copy_path_from_user(char* kpath, const char* upath) {
-    if (copy_string_from_user(kpath, upath, PATH_MAX)) return 0;
+    if (copy_string_from_user(kpath, upath, PATH_MAX) >= 0) return 0;
     return user_range_ok(upath, PATH_MAX) ? -ENAMETOOLONG : -EFAULT;
 }
 

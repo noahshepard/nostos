@@ -485,8 +485,10 @@ int load_elf(proc_t* p, const char* path, const char** argv, int argc,
     }
 
     char* argv_pos =
-        (char*)(uintptr_t)(USER_STACK_TOP -
-                           ((argv_size + sizeof(int64) + 15) / 16) * 16 - 16);
+        (char*)(uintptr_t)(USER_STACK_TOP - 16 -
+                           ((argv_size + sizeof(int64) + sizeof(char*) + 15) /
+                            16) *
+                               16);
 
     // coppies argc
     copy_to_address_space(pt, (vaddr_t)argv_pos, &argc, sizeof(int), false);
