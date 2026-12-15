@@ -200,9 +200,12 @@ err:
 }
 
 int64 k_exec(const char* path, const char** argv, int argc, size_t argv_size) {
+    pagetable_t old_pt = current_proc->pt_l0;
     if (load_elf(current_proc, path, argv, argc, argv_size) < 0) {
         return -1;
     }
+
+    pagetable_destroy(old_pt);
 
     kill_window(current_proc->window);
     free_canvas(current_proc);

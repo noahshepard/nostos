@@ -428,6 +428,8 @@ int64 sys_dup2(context_t* ctx) {
 
     if (new_fd < 0 || new_fd >= N_FDS) return -1;
 
+    if (old_fd == new_fd) return new_fd;
+
     file_t* nf = current_proc->fds[new_fd];
     if (nf != nullptr) {
         switch (nf->type) {
@@ -528,7 +530,7 @@ syscall_function_t syscall_table[] = {[SYS_yield] = sys_yield,
                                       [SYS_fork] = sys_fork,
                                       [SYS_execv] = sys_execv,
                                       [SYS_dup] = sys_dup,
-                                      [SYS_dup2] = sys_dup,
+                                      [SYS_dup2] = sys_dup2,
                                       [SYS_fs_trace] = sys_fs_trace,
                                       [SYS_kill] = sys_kill,
                                       [SYS_killpg] = sys_killpg,

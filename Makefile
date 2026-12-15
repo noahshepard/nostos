@@ -134,9 +134,14 @@ UDIABSRCS := $(wildcard $(U)/diabolical/*.c)
 # Their shared header (diab_delay.h): changing it must rebuild them all.
 UDIABHDRS := $(wildcard $(U)/diabolical/*.h)
 
+# The shell's commands (user/cmds/*.c: ls, cat, echo, ...), which sh runs with
+# fork/dup2/execv; built like every other program, as user/<name>.elf.
+UCMDSRCS := $(wildcard $(U)/cmds/*.c)
+UCMDHDRS := $(wildcard $(U)/cmds/*.h)
+
 # The names of all the programs above (e.g., user/name.c -> name). Each is
 # built as user/<name>.elf.
-UPROGS := $(sort $(basename $(notdir $(USRCS) $(UPREBUILT) $(UDIABSRCS))))
+UPROGS := $(sort $(basename $(notdir $(USRCS) $(UPREBUILT) $(UDIABSRCS) $(UCMDSRCS))))
 UELFS  := $(UPROGS:%=$(U)/%.elf)
 
 # Find all the source files for kernel code
@@ -285,6 +290,12 @@ $(U)/%.elf: $(U)/%.c $(ULIBOBJS) $(U)/syscalls.o $(U)/u_klib.h $(BUILDSTAMP) | $
 # program (_binary_user_<name>_elf_start). This rule only applies when there is
 # no user/<name>.c for the program.
 $(U)/%.elf: $(U)/diabolical/%.c $(UDIABHDRS) $(ULIBOBJS) $(U)/syscalls.o $(U)/u_klib.h $(BUILDSTAMP) | $(OBJDIR)
+	$(GCC) $(CFLAGS) -e _start -I$(U) -I$(ULIB) -static-pie $(TOOL_LDFLAGS) -Wl,-nmagic,-T,$(U)/procs.ld -o $@ $(filter-out %.h $(BUILDSTAMP),$^)
+	@cp $@ $(OBJDIR)/$(notdir $@) # Save a copy for GDB
+
+# The shell's commands are compiled from user/cmds/<name>.c into
+# user/<name>.elf, like the diabolical programs above.
+$(U)/%.elf: $(U)/cmds/%.c $(UCMDHDRS) $(ULIBOBJS) $(U)/syscalls.o $(U)/u_klib.h $(BUILDSTAMP) | $(OBJDIR)
 	$(GCC) $(CFLAGS) -e _start -I$(U) -I$(ULIB) -static-pie $(TOOL_LDFLAGS) -Wl,-nmagic,-T,$(U)/procs.ld -o $@ $(filter-out %.h $(BUILDSTAMP),$^)
 	@cp $@ $(OBJDIR)/$(notdir $@) # Save a copy for GDB
 
