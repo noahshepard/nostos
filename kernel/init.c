@@ -52,7 +52,8 @@ uint8 alloc_canvas(proc_t* proc) {
 
     if (pagetable_add_range_mapping(proc->pt_l0, USER_CANVAS_BASE,
                                     CANVASES_BASE + proc->pid * CANVAS_SIZE,
-                                    CANVAS_SIZE, DESC_RW_PAGE_ATTR) < 0)
+                                    CANVAS_SIZE,
+                                    DESC_RW_PAGE_ATTR | DESC_NO_COPY) < 0)
         return 0;
     tlb_flush_all();
 
@@ -162,6 +163,7 @@ int64 k_fork(uint64 ppid) {
     if (!proc->pt_l0) {
         goto err_proc;
     }
+    tlb_flush_all();
 
     if (current_proc->window) {
         proc->window = alloc_canvas(proc);

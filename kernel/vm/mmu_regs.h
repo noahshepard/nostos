@@ -55,6 +55,7 @@
 #define DESC_AP_ALL_RW (U64C(0b01) << 6)  // EL1 and EL0 read/write
 #define DESC_AP_EL1_RO (U64C(0b10) << 6)  // EL1 read-only, EL0 no access
 #define DESC_AP_ALL_RO (U64C(0b11) << 6)  // EL1 and EL0 read-only
+#define DESC_AP_MASK DESC_AP_ALL_RO
 
 // Bits 9-8 of a page descriptor (SH): shareability of this page.
 #define DESC_SH_NON (U64C(0b00) << 8)
@@ -70,6 +71,14 @@
 
 // Bit 54 of a page descriptor (UXN): 1 = the page cannot be executed in EL0.
 #define DESC_NX_USER (U64C(1) << 54)
+
+// Bit 55 of a page descriptor (SOFTWARE USE): 1 = the page should be
+// copied on the next write
+#define DESC_COW (U64C(1) << 55)
+
+// Bit 56 of a page descriptor (SOFTWARE USE): 1 = the page should not be copied
+// on fork
+#define DESC_NO_COPY (U64C(1) << 56)
 
 // Default attributes, for example for your tests in Quest 2.
 // DESC_DEFAULT_PAGE_ATTR maps a page that only EL1 can access (because

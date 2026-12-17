@@ -27,6 +27,7 @@
 #define SYS_unlink 20
 #define SYS_chdir 21
 #define SYS_getcwd 22
+#define SYS_freepages 23
 
 #define SYS_open_console 51
 

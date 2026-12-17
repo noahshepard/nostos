@@ -4,9 +4,14 @@
 #include "memlayout.h"
 #include "types.h"
 #include "utils.h"
+#include "vm/mmu_macros.h"
 
 uint64 kalloc_map[MAP_WORDS] = {0};
 free_area_t free_areas[N_ORDERS] = {0};
+
+// note: kalloc chunks which are bigger than one page have their metadata stored
+// in kalloc_pages[first_block];
+page_t kalloc_pages[KALLOC_PAGES] = {0};
 
 static inline uint64 map_words_for(uint64 order) {
     uint64 pairs = KALLOC_PAGES >> (order + 1);
@@ -19,6 +24,11 @@ static inline struct list_head* pa_to_node(uint64 pa) {
 
 static inline uint64 node_to_pa(struct list_head* node) {
     return mmu_ptr_to_pa((uint64*)node);
+}
+
+// Index into kalloc_pages[] of the page at physical address pa.
+static inline uint64 pa_to_idx(uint64 pa) {
+    return (pa - KALLOC_BASE) >> PAGE_SHIFT;
 }
 
 void kalloc_init() {
@@ -63,9 +73,18 @@ static uint64 kalloc_order_pa(uint64 order) {
     return block;
 }
 
+// Refcounts live only in these public wrappers: the buddy code above recurses
+// on blocks that share a first page, so it must not touch them.
 void* kalloc_order(uint64 order) {
     uint64 pa = kalloc_order_pa(order);
     if (!pa) return nullptr;
+
+    page_t* p = &kalloc_pages[pa_to_idx(pa)];
+    if (p->refcount != 0) {
+        panic("Free kalloc page refcount should always be zero!\r\n");
+    }
+    p->refcount = 1;
+
     return mmu_pa_to_ptr(pa);
 }
 
@@ -121,7 +140,46 @@ static void kfree_order_pa(uint64 pa, uint64 order) {
 }
 
 void kfree_order(void* ptr, uint64 order) {
-    kfree_order_pa(mmu_ptr_to_pa((uint64*)ptr), order);
+    uint64 pa = mmu_ptr_to_pa((uint64*)ptr);
+    if (!is_kalloc_range(pa, order)) {
+        panic("Attempting to free page outside kalloc_pool\r\n");
+    }
+
+    page_t* p = &kalloc_pages[pa_to_idx(pa)];
+    if (p->refcount == 0) {
+        panic("Attempting to free a page which has zero references!\r\n");
+    }
+    if (--p->refcount != 0) return;  // data is still referenced; keep it
+
+    kfree_order_pa(pa, order);
+}
+
+// Adds a reference to a block returned by kalloc_order(); each kref() needs a
+// matching kfree_order() before the block is actually freed.
+void kref(void* ptr) {
+    uint64 pa = mmu_ptr_to_pa((uint64*)ptr);
+    if (!is_kalloc_range(pa, 0)) {
+        panic("Attempting to reference page outside kalloc_pool\r\n");
+    }
+
+    page_t* p = &kalloc_pages[pa_to_idx(pa)];
+    if (p->refcount == 0) {
+        panic("Attempting to reference a free page!\r\n");
+    }
+    if (p->refcount == (uint32)~0u) {
+        panic("kalloc page refcount overflow!\r\n");
+    }
+    p->refcount++;
+}
+
+size_t n_kref(void* ptr) {
+    uint64 pa = mmu_ptr_to_pa((uint64*)ptr);
+    if (!is_kalloc_range(pa, 0)) {
+        panic("Attempting to reference page outside kalloc_pool\r\n");
+    }
+
+    page_t* p = &kalloc_pages[pa_to_idx(pa)];
+    return p->refcount;
 }
 
 void kfree(void* ptr) {

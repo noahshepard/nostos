@@ -3,8 +3,10 @@
 #include "kalloc.h"
 #include "mmu_macros.h"
 #include "mmu_regs.h"
+#include "printf.h"
 #include "utils.h"
 #include "vm/cache.h"
+#include "vm/mmu_macros.h"
 
 pagetable_t pagetable_create(void) {
     pagetable_t pt = (pagetable_t)kalloc();
@@ -19,17 +21,17 @@ pagetable_t pagetable_create(void) {
 static void __pagetable_destroy_l(pagetable_t pt, size_t l) {
     if (pt == nullptr) return;
 
-    if (l == 3) {
-        kfree(pt);
-        return;
-    }
-
     for (size_t i = 0; i < (PAGE_SIZE / sizeof(uintptr_t)); i++) {
         uint64 mapping = pt[i];
-        if ((mapping & 0b11) == 0b11) {
-            __pagetable_destroy_l(mmu_pa_to_ptr((mapping & DESC_ADDR_MASK)),
-                                  l + 1);
+        if ((mapping & 0b11) != 0b11) continue;
+
+        if (l == 3) {
+            if (mapping & DESC_NO_COPY) continue;
+            kfree(mmu_pa_to_ptr(mapping & DESC_ADDR_MASK));
+            continue;
         }
+
+        __pagetable_destroy_l(mmu_pa_to_ptr((mapping & DESC_ADDR_MASK)), l + 1);
     }
     kfree(pt);
 }
@@ -213,33 +215,39 @@ static pagetable_t __pagetable_copy_l(pagetable_t pt, uint64 l) {
     if (!new) return nullptr;
 
     for (size_t i = 0; i < (PAGE_SIZE) / sizeof(pt[0]); i++) {
-        uint64 desc = pt[i];
-        if (!(desc & DESC_VALID) || !(desc & DESC_TABLE)) {
-            new[i] = desc;
+        uint64* desc = &pt[i];
+        if (!(*desc & DESC_VALID) || !(*desc & DESC_TABLE)) {
+            new[i] = *desc;
             continue;
         }
 
         if (l == 3) {
-            uint64* old_pg = mmu_pa_to_ptr(desc & DESC_ADDR_MASK);
-            uint64* new_pg = (uint64*)kalloc();
-            if (!new_pg) {
-                __pagetable_destroy_l(new, l);
-                return nullptr;
+            if (*desc & DESC_NO_COPY) continue;
+
+            // we need to make this not only update the new pt, but the old as
+            // well.
+
+            uint64* pg = mmu_pa_to_ptr(*desc & DESC_ADDR_MASK);
+            if ((*desc & DESC_AP_MASK) == DESC_AP_ALL_RW) {
+                *desc |= DESC_COW;
+                *desc &= (~DESC_AP_MASK);
+                *desc |= (DESC_AP_ALL_RO);
             }
 
-            memcpy(new_pg, old_pg, PAGE_SIZE);
-            new[i] = mmu_ptr_to_pa(new_pg) | (desc & ~DESC_ADDR_MASK);
+            kref(pg);
+
+            new[i] = *desc;
             continue;
         }
 
-        pagetable_t old_child = mmu_pa_to_ptr(desc & DESC_ADDR_MASK);
+        pagetable_t old_child = mmu_pa_to_ptr(*desc & DESC_ADDR_MASK);
         pagetable_t new_child = __pagetable_copy_l(old_child, l + 1);
         if (!new_child) {
             __pagetable_destroy_l(new, l);
             return nullptr;
         }
 
-        new[i] = mmu_ptr_to_pa(new_child) | (desc & ~DESC_ADDR_MASK);
+        new[i] = mmu_ptr_to_pa(new_child) | (*desc & ~DESC_ADDR_MASK);
     }
 
     return new;

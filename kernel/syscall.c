@@ -11,6 +11,7 @@
 #include "fs/fs_selftest.h"
 #include "fs/vfs.h"
 #include "init.h"
+#include "kalloc.h"
 #include "limits.h"
 #include "memlayout.h"
 #include "pipe.h"
@@ -103,6 +104,17 @@ int64 sys_peek(context_t* ctx) {
         default:
             return -1;
     }
+}
+
+// freepages(uint64* total): returns how many kalloc pages are free; if total
+// is non-null, also stores the size of the whole kalloc pool (in pages) there.
+int64 sys_freepages(context_t* ctx) {
+    uint64* total = (uint64*)ctx->gprs[0];
+    if (total != nullptr) {
+        uint64 n = KALLOC_PAGES;
+        if (!copy_to_user(total, &n, sizeof(n))) return -1;
+    }
+    return (int64)kalloc_nfree();
 }
 
 int64 sys_getpid(context_t* ctx) {
@@ -526,6 +538,7 @@ syscall_function_t syscall_table[] = {[SYS_yield] = sys_yield,
                                       [SYS_unlink] = sys_unlink,
                                       [SYS_chdir] = sys_chdir,
                                       [SYS_getcwd] = sys_getcwd,
+                                      [SYS_freepages] = sys_freepages,
                                       [SYS_open_console] = sys_open_console,
                                       [SYS_fork] = sys_fork,
                                       [SYS_execv] = sys_execv,

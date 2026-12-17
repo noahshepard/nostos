@@ -22,6 +22,12 @@ _Static_assert((KALLOC_BASE % PAGE_SIZE) == 0,
 
 #define MAP_WORDS (((KALLOC_PAGES + 63) / 64) + MAX_ORDER + 1)
 
+typedef struct page {
+    uint32 refcount;
+} page_t;
+
+extern page_t kalloc_pages[KALLOC_PAGES];
+
 typedef struct free_area_struct {
     struct list_head free_list;
     uint64* map;
@@ -34,6 +40,8 @@ void* kalloc_order(uint64 order);
 void* kalloc(void);
 void kfree_order(void* ptr, uint64 order);
 void kfree(void* ptr);
+void kref(void* ptr);
+size_t n_kref(void* ptr);
 
 uint64 kalloc_nfree(void);
 

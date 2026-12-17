@@ -48,6 +48,10 @@ int close(int fd);
 
 int open_console(void);
 
+// Returns the number of free kalloc pages, or -1 on error. If total is
+// non-null, the kalloc pool's total size in pages is stored there.
+long freepages(uint64* total);
+
 int kill(uint64 pid, int status);
 int killpg(uint64 pgid, int status);
 int sysaction(int signal, void (*handler)(void));

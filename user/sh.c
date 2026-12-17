@@ -79,6 +79,7 @@ static void builtin_help(struct sterm* o) {
     sterm_puts(o, "  clear           clear the screen\n");
     sterm_puts(o, "  ps              list processes\n");
     sterm_puts(o, "  uptime          time since boot\n");
+    sterm_puts(o, "  free            free kalloc pages\n");
     sterm_puts(o, "  pwd             print working directory\n");
     sterm_puts(o, "  ls [path]       list a directory\n");
     sterm_puts(o, "  cat [file...]   print files (or stdin)\n");
